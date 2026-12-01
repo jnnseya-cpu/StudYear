@@ -1,0 +1,62 @@
+# Automated security gate — runs on every push/PR to the live branch AND weekly,
+# so problems are caught continuously, not just when someone remembers to look.
+#   • secret scan  — no committed secrets reach the public repo (highest real risk)
+#   • dependency audit — known-vulnerable packages fail the build
+#   • CodeQL       — static analysis for injection / XSS / auth flaws
+# Least privilege: read-only by default; CodeQL gets only security-events:write.
+name: Security
+
+on:
+  push:
+    branches: [main, claude/continue-from-here-y37pvu]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'   # every Monday 04:17 UTC — surfaces newly-disclosed CVEs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scanner self-test
+        run: node scripts/security-scan.mjs --selftest
+      - name: Scan tracked files for committed secrets
+        run: node scripts/security-scan.mjs
+
+  dependency-audit:
+    # REPORT mode: the existing tree has known transitive advisories (mostly DoS
+    # in build tooling + backend libs) that need major bumps to next /
+    # firebase-functions — Dependabot opens those as reviewed PRs, each verified
+    # by CI. Flip the production step below from `|| true` to a hard failure once
+    # the high/critical count is zero, so regressions then block the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install (lockfile only)
+        run: npm install --package-lock-only
+      - name: Audit production dependencies (high/critical)
+        run: npm audit --omit=dev --audit-level=high || true
+      - name: Audit all dependencies (full report)
+        run: npm audit --audit-level=moderate || true
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

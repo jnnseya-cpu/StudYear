@@ -1,0 +1,33 @@
+# Automated dependency fixes: Dependabot opens PRs for vulnerable / outdated
+# packages and for the GitHub Actions used in CI (a real supply-chain surface).
+# Fixes are PROPOSED for review — never auto-merged — so a bad upgrade can't slip
+# into a platform that handles payments and children's data unreviewed.
+version: 2
+updates:
+  # Root workspaces (apps/web, backend/functions, packages/shared) share one lockfile.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for all non-major updates keeps review light; security fixes still
+      # come through regardless of this grouping.
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, security]
+    commit-message:
+      prefix: "deps"
+
+  # Keep the CI actions themselves current (pinned-version supply-chain hygiene).
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    labels: [ci, security]
+    commit-message:
+      prefix: "ci"
