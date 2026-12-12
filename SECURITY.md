@@ -47,3 +47,26 @@ Run the security checks locally with: `npm run security`.
   encryption of student content, verifiable under-13 consent, complete erasure,
   least-privilege Firestore rules, and PII masked in the public bundle.
 - **Secrets** live only in the admin key-vault / environment, never in the repo.
+
+## Residual hardening backlog (defense-in-depth)
+
+These are not open vulnerabilities — the exploitable chains they would defend
+against are already closed (reflected XSS neutralised; CSP `connect-src` pinned
+to a fixed allowlist, so an injected script cannot exfiltrate to an attacker
+host). They are tracked here as deliberate, lower-priority hardening to be done
+incrementally rather than in one risky pass on live production.
+
+1. **Drop `unsafe-inline` from the CSP `script-src`.** Blocked by the static
+   export model: there is no server to mint per-request nonces, and a `<meta>`
+   CSP cannot carry a rotating nonce. Hash-allowlisting is viable for `<script>`
+   blocks but **not** for inline `on*=` event handlers (hundreds across the
+   static pages), which must first be refactored to `addEventListener`. Approach:
+   convert handlers page-by-page, verifying each batch against the export build,
+   then switch to hashes and remove `unsafe-inline`.
+
+2. **Move the auth token out of `localStorage` into an httpOnly cookie.** The
+   `/gapi` proxy is same-origin, so a cookie is technically feasible, but the
+   refresh path is Google's `securetoken` flow and the client must read the ID
+   token to send it as a `Bearer` header — reworking this touches the core auth
+   path on a live payments site. Lower marginal value now that XSS is closed and
+   `connect-src` is pinned.
