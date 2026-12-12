@@ -535,6 +535,7 @@
         h+='<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
           '<button class="btn solid" id="td-publish">Publish to all learners</button>'+
           '<span class="note" id="td-status" style="margin:0"></span></div>';
+        h+='<div id="sy-staff-ed" style="margin-top:16px;border-top:1px solid var(--line,rgba(170,182,204,.14));padding-top:12px"></div>';
         el.innerHTML=h;
         el.querySelectorAll('[data-rm]').forEach(function(btn){ btn.onclick=function(){ var l=Terms.get(code); l.splice(+btn.dataset.rm,1); ss(code,'termdates',l); render(); }; });
         document.getElementById('td-add').onclick=function(){
@@ -555,6 +556,35 @@
           } else { ss(code,'termdates',l); btn.disabled=false; st.textContent='Saved on this device.'; } }
           catch(e){ btn.disabled=false; st.textContent='Saved on this device.'; }
         };
+        renderStaff();
+      }
+      /* Staff editing (school-granted): the school account lets specific LINKED
+         staff publish term dates too. Grants are server-enforced — only the school
+         account can grant/revoke — so staff status can never be self-asserted. */
+      function renderStaff(){
+        var box=document.getElementById('sy-staff-ed'); if(!box)return;
+        if(!(window.SYCloud&&SYCloud.schoolStaffList&&SYCloud.dirLinks)){ box.innerHTML='<div class="note">Sign in to the cloud to let your staff edit term dates.</div>'; return; }
+        Promise.all([
+          Promise.resolve(SYCloud.dirLinks(email)).catch(function(){return null;}),
+          Promise.resolve(SYCloud.schoolStaffList(code,email)).catch(function(){return null;})
+        ]).then(function(r){
+          if(r[1]==null){ box.innerHTML='<div class="note">Only the school account can grant staff editing (sign in as the school account).</div>'; return; }
+          var teachers=((r[0]&&r[0].inbound)||[]).filter(function(l){return l&&l.uid;});
+          var granted={}; (r[1]||[]).forEach(function(s){granted[s.uid]=1;});
+          var h='<div class="note" style="font-style:normal;margin-bottom:6px"><b>Who can edit these dates</b> — let specific linked staff publish them too. Only accounts linked to your school appear; revoke any time.</div>';
+          if(!teachers.length){ h+='<div class="note">No staff linked yet — share your join code with staff and they appear here once linked.</div>'; box.innerHTML=h; return; }
+          h+='<div style="display:grid;gap:6px">';
+          teachers.forEach(function(l){
+            h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" data-staff="'+esc(l.uid)+'"'+(granted[l.uid]?' checked':'')+'>'+
+              '<span>'+esc(l.name||l.email||'Linked account')+(l.email?' <span class="note" style="margin:0">'+esc(l.email)+'</span>':'')+'</span></label>';
+          });
+          h+='</div><div class="note" id="sy-staff-status" style="margin-top:6px"></div>';
+          box.innerHTML=h;
+          box.querySelectorAll('[data-staff]').forEach(function(cb){ cb.onchange=function(){
+            var uid=cb.getAttribute('data-staff'), st=document.getElementById('sy-staff-status'); st.textContent='Saving…'; cb.disabled=true;
+            Promise.resolve(SYCloud.schoolStaffSet(code,uid,cb.checked,email)).then(function(ok){ cb.disabled=false; st.textContent=ok?(cb.checked?'Staff can now edit ✓':'Access removed ✓'):'Couldn’t save — try again.'; if(!ok)cb.checked=!cb.checked; }).catch(function(){ cb.disabled=false; cb.checked=!cb.checked; st.textContent='Couldn’t save — try again.'; });
+          }; });
+        });
       }
     }
   };

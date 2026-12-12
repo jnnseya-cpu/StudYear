@@ -558,6 +558,18 @@
     try { var j = await api('/schoolconfig', 'POST', { op: 'set', code: code, key: key, value: value, ownerName: ownerName || '' }, email); return !!(j && j.ok); }
     catch (e) { return false; }
   }
+  /* School-approved staff editing: ONLY the school account may grant/revoke/list
+     (enforced server-side). A granted teacher can then edit the school's config. */
+  async function schoolStaffList(code, email) {
+    await whenReady(); if (!CFG || !email || !code) return null;
+    try { var j = await api('/schoolconfig', 'POST', { op: 'staff-list', code: code }, email); return j && j.ok ? (j.staff || []) : null; }
+    catch (e) { return null; }
+  }
+  async function schoolStaffSet(code, uid, on, email) {
+    await whenReady(); if (!CFG || !email || !code || !uid) return false;
+    try { var j = await api('/schoolconfig', 'POST', { op: on ? 'staff-grant' : 'staff-revoke', code: code, uid: uid }, email); return !!(j && j.ok); }
+    catch (e) { return false; }
+  }
   /* authoritative server ACU balance + plan (from the append-only ledger). The
      client reconciles its local wallet UPWARD from this so a paid buyer who
      lost the redirect is still credited. Null on offline/error. */
@@ -669,6 +681,7 @@
     dirDisconnect: dirDisconnect, dirLinks: dirLinks,
     marketList: marketList, marketPublish: marketPublish, marketRemove: marketRemove,
     schoolConfigGet: schoolConfigGet, schoolConfigSet: schoolConfigSet,
+    schoolStaffList: schoolStaffList, schoolStaffSet: schoolStaffSet,
     walletState: walletState,
     blogList: blogList, blogPublish: blogPublish, blogRemove: blogRemove,
     blogView: blogView, blogViews: blogViews,

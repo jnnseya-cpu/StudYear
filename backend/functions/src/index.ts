@@ -2790,8 +2790,44 @@ export const schoolconfig = onRequest({ region: 'europe-west2', cors: true }, as
     const user = await requireUser(req.headers.authorization);
     const op = String(req.query.op ?? req.body?.op ?? 'get');
     const code = String(req.query.code ?? req.body?.code ?? '').trim().toUpperCase();
-    const key = String(req.query.key ?? req.body?.key ?? '').trim();
     if (!/^[A-Z0-9-]{3,24}$/.test(code)) throw httpError(400, 'invalid school code');
+
+    // The school account that registered this join code is the only account that
+    // may manage the school's shared config and its approved-staff list.
+    const codeDoc = await db.doc(`shareCodes/${code}`).get();
+    const schoolUid: string | null = codeDoc.exists ? (codeDoc.data()!.uid ?? null) : null;
+    const isSchoolAccount = !!(schoolUid && schoolUid === user.uid);
+
+    // ---- school-approved staff editing: ONLY the school account can grant or
+    // revoke, so staff status is never self-asserted (the hole that let any user
+    // who knew the join code forge 'teacher' and overwrite term dates). A granted
+    // uid may then edit config via op:'set'. schoolStaff is server-written only. ----
+    if (op === 'staff-grant' || op === 'staff-revoke' || op === 'staff-list') {
+      if (!isSchoolAccount) throw httpError(403, 'only the school account can manage staff — publish your school join code first');
+      if (op === 'staff-list') {
+        const snap = await db.collection('schoolStaff').where('code', '==', code).get();
+        res.json({ ok: true, staff: snap.docs.map((d) => ({ uid: d.data().uid, email: d.data().email ?? null, name: d.data().name ?? null, at: d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : null })) });
+        return;
+      }
+      const targetUid = String(req.body?.uid ?? '').trim();
+      if (!/^[A-Za-z0-9_-]{6,128}$/.test(targetUid)) throw httpError(400, 'valid uid required');
+      const staffRef = db.doc(`schoolStaff/${code}__${targetUid}`);
+      if (op === 'staff-grant') {
+        // Only grant to an account already linked to this school (an inbound link
+        // the school can see) — the school isn't granting a random uid by mistake.
+        const link = await db.doc(`links/${user.uid}/inbound/${targetUid}`).get();
+        if (!link.exists) throw httpError(400, 'that account is not linked to your school yet');
+        await staffRef.set({ code, uid: targetUid, name: link.data()!.name ?? null, email: link.data()!.email ?? null, grantedBy: user.uid, at: FieldValue.serverTimestamp() });
+        await audit('SCHOOL_STAFF_GRANT', user.uid, { code, target: targetUid });
+      } else {
+        await staffRef.delete().catch(() => null);
+        await audit('SCHOOL_STAFF_REVOKE', user.uid, { code, target: targetUid });
+      }
+      res.json({ ok: true });
+      return;
+    }
+
+    const key = String(req.query.key ?? req.body?.key ?? '').trim();
     if (!SCHOOL_CONFIG_KEYS.includes(key)) throw httpError(400, 'unknown config key');
     const ref = db.doc(`schoolConfig/${code}__${key}`);
 
@@ -2819,14 +2855,14 @@ export const schoolconfig = onRequest({ region: 'europe-west2', cors: true }, as
          (students hold it) could POST {op:'connect',relation:'teacher'} then
          overwrite the whole school's term dates. That self-declared-staff path and
          the squattable "first writer on an unregistered code wins" path are both
-         removed. A linked teacher who needs to edit must do it from the school
-         account (school-approved staff editing is a future, school-granted role). */
-      const codeDoc = await db.doc(`shareCodes/${code}`).get();
-      const schoolUid: string | null = codeDoc.exists ? (codeDoc.data()!.uid ?? null) : null;
+         removed. A teacher can edit only once the SCHOOL account grants them staff
+         editing (op:'staff-grant' above), which writes schoolStaff/<code>__<uid> —
+         a grant the teacher cannot forge because only the school account can write it. */
       let authorised = false;
-      if (schoolUid && schoolUid === user.uid) authorised = true;                                              // the school account
+      if (isSchoolAccount) authorised = true;                                                                   // the school account
       else if (existing.exists && existing.data()!.ownerId && existing.data()!.ownerId === user.uid) authorised = true; // the current owner keeps control
-      if (!authorised) throw httpError(403, 'only your school account can change this — publish your school join code, then set it from the school console');
+      else if ((await db.doc(`schoolStaff/${code}__${user.uid}`).get()).exists) authorised = true;              // a staff member the SCHOOL approved
+      if (!authorised) throw httpError(403, 'only your school account or an approved staff member can change this — the school grants editing from its console');
 
       const ownerId = schoolUid || (existing.exists ? (existing.data()!.ownerId ?? user.uid) : user.uid);
       await ref.set({
