@@ -229,7 +229,7 @@ function draw(){
   });
   $('tlist').innerHTML=hits.map(function(t){return '\
     <div class="tut">\
-      <div class="thead"><span class="tava">'+(t.photo?'<img src="'+t.photo+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':esc(t.name[0]))+'</span>\
+      <div class="thead"><span class="tava">'+((t.photo&&/^(https:\/\/|data:image\/)/i.test(t.photo))?'<img src="'+esc(t.photo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':esc(t.name[0]))+'</span>\
         <span><b>'+esc(t.name)+(t.verified?' <span class="tag dbs" style="font-size:9px">✓ Verified</span>':'')+'</b><small>'+esc(t.head)+'</small></span>\
         <span class="trate"><span class="r">'+(t.reviews?'★ '+t.rating.toFixed(1)+' ('+t.reviews+')':'New')+'</span><div class="p">£'+t.rate+'/hr</div></span></div>\
       <div class="tbio">'+esc(t.bio)+'</div>\

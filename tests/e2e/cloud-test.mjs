@@ -6,7 +6,7 @@ const B=process.env.SY_BASE||'http://localhost:8137/StudYear';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/opt/pw-browsers/chromium'});
 const results=[];const ok=(n,c)=>results.push((c?'PASS':'FAIL')+' — '+n);
 
-const CFG={apiKey:'test-api-key',projectId:'test-proj',storageBucket:'test-proj.appspot.com',apiBase:'https://api.cloudtest.local'};
+const CFG={apiKey:'test-api-key',projectId:'test-proj',storageBucket:'test-proj.appspot.com',apiBase:'https://api-cloudtest.cloudfunctions.net'};
 const calls={signUp:0,signIn:0,register:null,sync:null,pulls:0};
 /* emails that have been provisioned, SHARED across contexts — real Firebase
    returns EMAIL_EXISTS on a second signUp of the same address, which is exactly
@@ -29,7 +29,7 @@ async function wire(ctx){
     return r.fulfill({status:404,json:{}});
   });
   await ctx.route('https://securetoken.googleapis.com/**',r=>r.fulfill({json:{id_token:'tok-r',refresh_token:'ref-1',expires_in:'3600',user_id:'uid-cloud-1'}}));
-  await ctx.route('https://api.cloudtest.local/**',async r=>{
+  await ctx.route('https://api-cloudtest.cloudfunctions.net/**',async r=>{
     const url=r.request().url();
     if(url.endsWith('/register')){calls.register=r.request().postDataJSON();return r.fulfill({json:{ok:true}});}
     if(url.endsWith('/sync')){calls.sync=r.request().postDataJSON();return r.fulfill({json:{ok:true,stored:Object.keys(calls.sync.data||{}).length}});}

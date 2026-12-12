@@ -18,7 +18,11 @@ export const CSP_DIRECTIVES = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
-  "connect-src 'self' https:",
+  // Pinned to the hosts the app actually calls — NOT blanket `https:`. This is the
+  // compensating control for `unsafe-inline` (which this inline-heavy static bundle
+  // can't yet drop): even if an XSS executes, it cannot POST stolen tokens / child
+  // data to an attacker-chosen server, because every other origin is blocked.
+  "connect-src 'self' https://*.googleapis.com https://*.cloudfunctions.net https://www.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://connect.facebook.net https://api.openai.com https://api.anthropic.com https://*.vercel-insights.com",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://meet.jit.si https://www.googletagmanager.com",
 ];
 

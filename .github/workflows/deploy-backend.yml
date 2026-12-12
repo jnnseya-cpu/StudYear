@@ -17,6 +17,12 @@ on:
         type: choice
         options: [production, staging]
 
+# Least privilege: this job deploys via the FIREBASE_SERVICE_ACCOUNT secret, not
+# GITHUB_TOKEN, so the token only needs read (checkout). Prevents a compromised
+# step from using an over-scoped default token to push to the repo.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest

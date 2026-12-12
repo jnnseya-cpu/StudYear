@@ -1553,10 +1553,32 @@ modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
    **bold** markdown left by the model is converted so no asterisks leak on
    screen (the exact bug where a saved lesson showed raw <h5>/<p>/**habitats**). */
 function mdInline(s){return String(s==null?"":s).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");}
+/* Sanitize body HTML before it is rendered. The previous code decided "this is
+   HTML" by SNIFFING for a whitelisted tag and then injected the body RAW, so a
+   note containing e.g. `<div><img src=x onerror=…></div>` executed (XSS → the
+   stored auth token is localStorage, so this is token theft). We still allow the
+   real formatting AI lessons carry (headings, lists, <b>, tables…), but strip
+   scripts, event handlers and javascript: URLs. Parsed with DOMParser, which
+   produces an INERT document — no scripts run and no resources load during
+   sanitisation. */
+function sanitizeHtml(h){
+  try{
+    var doc=new DOMParser().parseFromString(String(h==null?"":h),"text/html");
+    doc.querySelectorAll("script,iframe,object,embed,link,meta,style,form,svg,math,base,noscript,template").forEach(function(n){n.remove();});
+    doc.querySelectorAll("*").forEach(function(n){
+      for(var i=n.attributes.length-1;i>=0;i--){
+        var a=n.attributes[i].name, v=n.attributes[i].value||"";
+        if(/^on/i.test(a)) n.removeAttribute(a);
+        else if(/^(href|src|xlink:href|action|formaction|srcdoc)$/i.test(a) && /^\s*(javascript|vbscript):/i.test(v.replace(/[\u0000- ]+/g,""))) n.removeAttribute(a);
+      }
+    });
+    return doc.body.innerHTML;
+  }catch(e){ return esc(String(h==null?"":h)); }
+}
 function notesBody(r){
   var b=String(r.body==null?"":r.body);
   var isHtml=!r.mine||r.bodyHtml||/<(h[1-6]|p|ul|ol|li|div|b|strong|em|br|table|blockquote)\b/i.test(b);
-  return isHtml?mdInline(b):mdInline(esc(b)).replace(/\n/g,"<br>");
+  return isHtml?sanitizeHtml(mdInline(b)):mdInline(esc(b)).replace(/\n/g,"<br>");
 }
 function openRes(id){
   const r=allResources().find(x=>x.id===id); if(!r) return;

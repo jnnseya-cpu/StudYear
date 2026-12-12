@@ -140,6 +140,11 @@ var mode='in', pickedRole=wantRole&&LABELS[wantRole]&&wantRole!=='admin'?wantRol
 var $=function(id){return document.getElementById(id)};
 var msg=$('msg');
 function say(t,cls){msg.className='msg '+cls;msg.innerHTML=t}
+/* Escape ALL untrusted values before they enter innerHTML. Escapes single AND
+   double quotes too, so a value can't break out of either attribute style. URL
+   params (role/mismatch/next) are attacker-controlled and MUST pass through this
+   — an unescaped param here is reflected XSS that steals the stored token. */
+function esc(s){return String(s==null?'':s).replace(/[<>&"']/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]})}
 
 function store(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
@@ -201,15 +206,15 @@ try{$('dob').addEventListener('input',_syncGuardianRow);$('dob').addEventListene
 // context banners
 var session=store('sy-session',null);
 if(mismatch&&wantRole){
-  say('You are signed in as a <b>'+(LABELS[mismatch]||mismatch)+'</b>. This area is for <b>'+(LABELS[wantRole]||wantRole)+
-      '</b> accounts only. <a href="'+(CONSOLE[mismatch]||'../study/')+'">Go to my console</a> or sign in below with a '+
-      (LABELS[wantRole]||wantRole)+' account.','info');
+  say('You are signed in as a <b>'+esc(LABELS[mismatch]||mismatch)+'</b>. This area is for <b>'+esc(LABELS[wantRole]||wantRole)+
+      '</b> accounts only. <a href="'+esc(CONSOLE[mismatch]||'../study/')+'">Go to my console</a> or sign in below with a '+
+      esc(LABELS[wantRole]||wantRole)+' account.','info');
 }else if(wantRole&&LABELS[wantRole]){
   if(wantRole==='admin'){say('Admin consoles are restricted. Sign in with a provisioned admin account, or create one with your ops invite code.','info')}
   else{$('title').textContent='Sign in — '+LABELS[wantRole]+' console';
        $('subtitle').textContent='This area is for '+LABELS[wantRole].toLowerCase()+' accounts. Sign in, or create a '+LABELS[wantRole].toLowerCase()+' account.'}
 }else if(session){
-  say('Signed in as <b>'+String(session.name||'').replace(/[<>&]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})+'</b> ('+(LABELS[session.role]||session.role)+'). <a href="'+(CONSOLE[session.role]||'../study/')+'">Open my console</a> or switch accounts below.','ok');
+  say('Signed in as <b>'+esc(session.name||'')+'</b> ('+esc(LABELS[session.role]||session.role)+'). <a href="'+esc(CONSOLE[session.role]||'../study/')+'">Open my console</a> or switch accounts below.','ok');
 }
 
 /* ---- human verification / anti-bot (preview-grade; the backend swaps in a

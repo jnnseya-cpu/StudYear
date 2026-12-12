@@ -504,12 +504,28 @@ export const stripeWebhook = onRequest({ region: 'europe-west2' }, async (req, r
         // is NOT credited. Idempotent: keyed doc, merged on retry.
         const code = String(meta.giftCode ?? '').toUpperCase();
         if (/^SY-GIFT-[A-Z0-9-]{6,20}$/.test(code)) {
-          await db.doc(`giftCodes/${code}`).set({
-            code, acus: item.acus, from: meta.giftFrom || 'A supporter', forEmail: meta.giftForEmail || null,
-            buyerUid: buyer.uid ?? null, buyerEmail: buyer.email ?? null, paid: true,
-            sessionId: s.id ?? null, eventId: event.id, redeemed: null, createdAt: FieldValue.serverTimestamp(),
-          }, { merge: true });
-          await audit('STRIPE_GIFT_FUNDED', buyer.uid ?? buyer.ownerKey, { code, acus: item.acus });
+          // Create the gift atomically and NEVER clobber an existing one. The gift
+          // code is client-chosen, so without this a second buyer reusing an
+          // existing code would reset `redeemed:null` and overwrite the acus —
+          // griefing a legitimate (possibly already-redeemed) gift. A retry of the
+          // SAME checkout session is an idempotent no-op; a DIFFERENT session on an
+          // existing code is refused and audited (that buyer can be refunded).
+          const giftRef = db.doc(`giftCodes/${code}`);
+          const funded = await db.runTransaction(async (tx) => {
+            const g = await tx.get(giftRef);
+            if (g.exists) {
+              if ((g.data()!.sessionId ?? null) !== (s.id ?? null))
+                void audit('STRIPE_GIFT_CODE_COLLISION', buyer.uid ?? buyer.ownerKey, { code, existingSession: g.data()!.sessionId ?? null, newSession: s.id ?? null });
+              return false; // already exists → do not overwrite/reset
+            }
+            tx.set(giftRef, {
+              code, acus: item.acus, from: meta.giftFrom || 'A supporter', forEmail: meta.giftForEmail || null,
+              buyerUid: buyer.uid ?? null, buyerEmail: buyer.email ?? null, paid: true,
+              sessionId: s.id ?? null, eventId: event.id, redeemed: null, createdAt: FieldValue.serverTimestamp(),
+            });
+            return true;
+          });
+          if (funded) await audit('STRIPE_GIFT_FUNDED', buyer.uid ?? buyer.ownerKey, { code, acus: item.acus });
         }
       } else if (applied) {
         // Idempotency key is the SESSION, not the event: one payment = one session,
@@ -1111,7 +1127,16 @@ export const aiProxy = onRequest({ region: 'europe-west2', cors: true, maxInstan
     const activity = String((body as { activity?: string }).activity ?? '');
     // vision/PDF calls cost the provider far more per call → surcharge the ACU cost
     const IMAGE_ACU = Number(process.env.AI_IMAGE_ACU) || 2;
-    const cost = Math.max(1, (ACU_TARIFF as Record<string, number>)[activity] || 1) + (hasImage ? IMAGE_ACU : 0);
+    const declaredTariff = Math.max(1, (ACU_TARIFF as Record<string, number>)[activity] || 1);
+    // The `activity` tariff is client-supplied, so a caller could label an
+    // expensive, large-output request as the cheapest activity to under-pay and
+    // erode the metered margin. Floor the charge by the requested output size
+    // (maxTokens) — the real cost driver the SERVER observes — so under-metering
+    // is bounded regardless of the declared activity. Legit small calls are
+    // unaffected (their token floor is below their tariff).
+    const reqTokens = Math.max(0, Number((body as { maxTokens?: number }).maxTokens) || 0);
+    const tokenFloor = Math.max(1, Math.ceil(reqTokens / 350));
+    const cost = Math.max(declaredTariff, tokenFloor) + (hasImage ? IMAGE_ACU : 0);
     if (ENFORCE) {
       // Pay-per-use: no plan-tier gate on AI tools — ACU balance is the gate.
       let balance: number | null = null;
@@ -1518,9 +1543,23 @@ export const walletState = onRequest({ region: 'europe-west2', cors: true }, asy
     (no marketing fallbacks — owner directive: reality only). Public,
     cached in-memory for 60s per instance. */
 let statsCache: { at: number; body: Record<string, unknown> } | null = null;
-export const publicStats = onRequest({ region: 'europe-west2', cors: true }, async (_req, res) => {
+export const publicStats = onRequest({ region: 'europe-west2', cors: true, maxInstances: 3 }, async (_req, res) => {
   try {
+    // This is public + anonymous and does an expensive listUsers(1000) + full
+    // users scan. A per-instance memory cache (60s) alone lets cold/many
+    // instances re-run the scan on demand (cost/DoS). Back it with a SHARED
+    // Firestore cache doc (10 min) so the scan runs at most ~once/10min across the
+    // whole platform, and cap maxInstances so a burst can't fan out.
     if (statsCache && Date.now() - statsCache.at < 60_000) { res.json(statsCache.body); return; }
+    const cacheRef = db.doc('publicCache/stats');
+    const cached = await cacheRef.get().catch(() => null);
+    if (cached && cached.exists) {
+      const c = cached.data()!;
+      if (typeof c.at === 'number' && Date.now() - c.at < 600_000 && c.body) {
+        statsCache = { at: c.at, body: c.body as Record<string, unknown> };
+        res.json(c.body); return;
+      }
+    }
     const [auth, docs] = await Promise.all([getAuth().listUsers(1000), db.collection('users').get()]);
     let students = 0, partners = 0;
     docs.forEach((d) => {
@@ -1530,6 +1569,7 @@ export const publicStats = onRequest({ region: 'europe-west2', cors: true }, asy
     });
     const body = { ok: true, students, partners, profiles: docs.size, accounts: auth.users.length, resources: 0 };
     statsCache = { at: Date.now(), body };
+    await cacheRef.set({ at: Date.now(), body }).catch(() => null);
     res.json(body);
   } catch (e) {
     const err = e as Error & { status?: number };
@@ -2516,11 +2556,17 @@ export const directory = onRequest({ region: 'europe-west2', cors: true }, async
       const batch = db.batch();
       batch.set(db.doc(`links/${target.uid}/inbound/${user.uid}`),
         { relation, email: myEmail, name: meName, kind: target.kind ?? 'account', code, at: now }, { merge: true });
+      // Store the target's NAME but not their email on the connector's side —
+      // otherwise an attacker enumerating join codes could harvest an address for
+      // every hit by connecting then reading op:'links'. (The target still sees the
+      // connector's email on their inbound link, which is expected.)
       batch.set(db.doc(`links/${user.uid}/outbound/${target.uid}`),
-        { relation, email: target.email ?? null, name: target.name ?? null, kind: target.kind ?? 'account', code, at: now }, { merge: true });
+        { relation, name: target.name ?? null, kind: target.kind ?? 'account', code, at: now }, { merge: true });
       await batch.commit();
       await audit('LINK_CONNECTED', user.uid, { target: target.uid, relation, kind: target.kind ?? 'account' });
-      res.json({ ok: true, uid: target.uid, email: target.email ?? null, name: target.name ?? null, kind: target.kind ?? 'account' });
+      // Do NOT return the code owner's email (parity with `resolve`): a short,
+      // guessable code must not disclose an address to anyone who connects to it.
+      res.json({ ok: true, uid: target.uid, name: target.name ?? null, kind: target.kind ?? 'account' });
       return;
     }
 
@@ -2763,31 +2809,24 @@ export const schoolconfig = onRequest({ region: 'europe-west2', cors: true }, as
       if (key === 'termdates') value = sanitizeTermDates(value);
       const existing = await ref.get();
 
-      /* Authorisation — ANY verified staff member of the school may edit its
-         config, so a calendar isn't locked to whoever happened to save first:
-           (a) the school account that owns the join code (shareCodes/<CODE>), or
-           (b) an account linked to that school as staff (a 'teacher' outbound
-               link to the school's uid for this code), or
-           (c) back-compat: no join code is registered for this school yet, so
-               fall back to the original first-writer-owns rule.
-         When the school is known on the directory, ownership is stored as the
-         SCHOOL's uid, so every staff member shares it. */
-      const STAFF_RELATIONS = ['teacher'];
+      /* Authorisation — ONLY the school ACCOUNT that registered this join code
+         (shareCodes/<CODE>.uid), or the current owner of an already-saved config,
+         may change the school's shared config. Term dates propagate to every
+         linked learner's planner, so this must not be forgeable.
+         SECURITY: the previous "any account with a 'teacher' outbound link may
+         edit" rule trusted a link RELATION the caller set themselves via
+         /directory connect — so any signed-in user who merely knew the join code
+         (students hold it) could POST {op:'connect',relation:'teacher'} then
+         overwrite the whole school's term dates. That self-declared-staff path and
+         the squattable "first writer on an unregistered code wins" path are both
+         removed. A linked teacher who needs to edit must do it from the school
+         account (school-approved staff editing is a future, school-granted role). */
       const codeDoc = await db.doc(`shareCodes/${code}`).get();
       const schoolUid: string | null = codeDoc.exists ? (codeDoc.data()!.uid ?? null) : null;
       let authorised = false;
-      if (schoolUid && schoolUid === user.uid) authorised = true;               // the school account itself
-      if (!authorised && schoolUid) {                                           // a linked staff member
-        const link = await db.doc(`links/${user.uid}/outbound/${schoolUid}`).get();
-        if (link.exists) {
-          const lv = link.data()!;
-          if (STAFF_RELATIONS.includes(String(lv.relation)) && (lv.code === code || lv.kind === 'school')) authorised = true;
-        }
-      }
-      if (!authorised && !schoolUid) {                                          // (c) legacy first-writer
-        if (!existing.exists || !existing.data()!.ownerId || existing.data()!.ownerId === user.uid) authorised = true;
-      }
-      if (!authorised) throw httpError(403, 'only your school’s staff can change its term dates');
+      if (schoolUid && schoolUid === user.uid) authorised = true;                                              // the school account
+      else if (existing.exists && existing.data()!.ownerId && existing.data()!.ownerId === user.uid) authorised = true; // the current owner keeps control
+      if (!authorised) throw httpError(403, 'only your school account can change this — publish your school join code, then set it from the school console');
 
       const ownerId = schoolUid || (existing.exists ? (existing.data()!.ownerId ?? user.uid) : user.uid);
       await ref.set({
@@ -2841,19 +2880,32 @@ function blogShape(d: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestor
  * browser session, so it counts real reads without inflating on refresh).
  * GET ?all=1 returns every slug's count for the blog index/admin.
  */
-export const blogView = onRequest({ region: 'europe-west2', cors: true }, async (req, res) => {
+let _blogViewsCache: { at: number; data: Record<string, number> } | null = null;
+export const blogView = onRequest({ region: 'europe-west2', cors: true, maxInstances: 10 }, async (req, res) => {
   try {
+    // This endpoint is public and anonymous, so it is rate-limited by IP to stop
+    // (a) count inflation that would also poison trendMeasure, and (b) hammering
+    // the full-collection ?all=1 scan for cost/DoS. maxInstances caps fan-out.
+    const ip = `ip:${String(req.ip ?? (req.headers['x-forwarded-for'] as string) ?? 'anon').split(',')[0].trim().slice(0, 45)}`;
     if (req.query.all) {
+      // Serve the whole-collection view from a short shared cache so repeated
+      // calls (and cold instances) can't drive unbounded reads.
+      await enforceRate(ip, 'blogviews_all', 60);
+      if (_blogViewsCache && Date.now() - _blogViewsCache.at < 60_000) { res.json({ ok: true, views: _blogViewsCache.data, cached: true }); return; }
       const snap = await db.collection('blogViews').get();
       const views: Record<string, number> = {};
       snap.forEach((d) => { views[d.id] = Number(d.data().count) || 0; });
+      _blogViewsCache = { at: Date.now(), data: views };
       res.json({ ok: true, views });
       return;
     }
     const slug = String(req.query.slug ?? req.body?.slug ?? '').trim().slice(0, 80).replace(/[^a-z0-9-]/gi, '');
     if (!slug) throw httpError(400, 'slug required');
     const ref = db.doc(`blogViews/${slug}`);
-    if (req.method === 'POST') await ref.set({ count: FieldValue.increment(1), slug, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (req.method === 'POST') {
+      await enforceRate(ip, 'blogview_inc', 400); // bound inflation per IP per day
+      await ref.set({ count: FieldValue.increment(1), slug, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
     const snap = await ref.get();
     res.json({ ok: true, slug, count: Number(snap.data()?.count) || 0 });
   } catch (e) {

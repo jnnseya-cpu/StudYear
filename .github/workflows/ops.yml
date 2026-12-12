@@ -16,6 +16,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read   # runs maintenance scripts via the Firebase service account; no repo writes
+
 jobs:
   ops:
     runs-on: ubuntu-latest
