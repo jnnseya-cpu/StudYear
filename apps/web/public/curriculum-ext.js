@@ -482,56 +482,74 @@
   }
 
   /* ------------------------------------------- Vocational (Level 2 / 3) ----
-     College engineering is taught as Level 2 and Level 3 UNIT courses (BTEC /
-     City & Guilds 2365 / NVQ), not as a GCSE or A-level spec. Each module below
-     is a real unit; curricFor() in study/index.html serves the L2 or L3 outline
-     for the learner's level. OWNER REVIEW: drafted from the published BTEC and
-     City & Guilds engineering specifications — verify before presenting as a
-     single source of truth; awarding-body divergence is the next stage. */
+     Electrical engineering at college is the City & Guilds 2365 Diploma in
+     Electrical Installations (Buildings & Structures) — an electrician course,
+     taught as Level 2 (2365-02) and Level 3 (2365-03) UNIT courses, not a GCSE
+     or A-level spec. Each module below is a real 2365 unit; curricFor() in
+     study/index.html serves the L2 or L3 outline for the learner's level.
+     OWNER REVIEW: verified against the published City & Guilds 2365-02 and
+     2365-03 qualification handbooks (unit numbering/titles current as checked).
+     Re-check against the latest handbook before presenting as a school's single
+     source of truth — City & Guilds periodically revises units and assessments. */
   var vocational = {
     engineering: {
       l2: [
-        { t: 'Unit — Health & Safety in the Engineering Workplace', topics: [
-          'Key legislation — Health & Safety at Work Act 1974, PUWER, PPE, COSHH, Manual Handling, RIDDOR',
-          'Hazards & risk — hazard spotting, 5-step risk assessment, safe systems of work and permits',
-          'Workshop safety — machine guarding, safe isolation, housekeeping, warning signs and colours',
-          'Emergencies — accident reporting, first aid, fire classes & extinguishers, electrical safety basics' ] },
-        { t: 'Unit — Principles of Engineering', topics: [
-          'Engineering maths — SI units, rearranging formulae, areas & volumes, ratios and percentages',
-          'Electrical science — Ohm’s law, power (P = V × I), series & parallel circuits, resistance',
-          'Mechanical science — forces, mass & weight, pressure, levers and simple machines',
-          'Materials — ferrous & non-ferrous metals, polymers, conductors and insulators, basic properties' ] },
-        { t: 'Unit — Electrical Wiring & Installation', topics: [
-          'Cables & conductors — selection, UK colour code (brown / blue / green-and-yellow), CSA sizes',
-          'Wiring systems & enclosures — conduit, trunking, SWA cable, containment and clipping',
-          'Accessories & termination — stripping, crimping, connecting sockets, switches and junction boxes',
-          'Safe isolation & intro testing — lock-off, prove dead, continuity and polarity (intro to BS 7671)' ] },
-        { t: 'Unit — Bench Fitting', topics: [
-          'Marking out — steel rule, scriber, odd-leg & dividers, centre punch, engineer’s square, datum edge',
-          'Hand tools & cutting — files (types & cuts), hacksaw, cold chisel, deburring',
-          'Hole making & threads — drilling, reaming, tapping and dies, countersinking',
-          'Measurement & quality — steel rule, vernier / digital calliper, micrometer, working to tolerance' ] } ],
+        { t: 'Unit 201 — Health & Safety in Building Services Engineering', topics: [
+          'Relevant legislation — Health & Safety at Work Act 1974, Electricity at Work Regs 1989, PUWER, COSHH, PPE, Manual Handling, RIDDOR, Work at Height Regs',
+          'Safe working practices — risk assessments, method statements, permits to work, safe isolation',
+          'Hazards & site safety — electrical, mechanical, working at height, excavations, asbestos awareness, signs & signals',
+          'Accidents & emergencies — RIDDOR reporting, first aid, fire safety, selecting and using PPE' ] },
+        { t: 'Unit 202 — Principles of Electrical Science', topics: [
+          'Fundamental units & quantities — SI units, mass, force, work, energy, power and efficiency',
+          'Basic electrical theory — voltage, current, resistance, Ohm’s law, power (P = V × I), energy (kWh)',
+          'Series & parallel circuits — combining resistances, voltage & current dividers',
+          'Magnetism & electromagnetism — magnetic fields, electromagnetic induction, basic AC theory and the sine wave' ] },
+        { t: 'Unit 203 — Electrical Installations Technology', topics: [
+          'Supply & distribution — generation, transmission, single- and three-phase supplies, earthing systems (TN-S, TN-C-S, TT)',
+          'Protection — fuses, MCBs, RCDs, RCBOs; overcurrent, short-circuit and shock protection',
+          'Wiring systems & enclosures — PVC/PVC, SWA, MICC, conduit, trunking, tray; selecting for the environment',
+          'Circuits & accessories — ring and radial final circuits, lighting, isolation and switching' ] },
+        { t: 'Unit 204 — Installation of Wiring Systems and Enclosures (practical)', topics: [
+          'Setting out & installing containment — conduit (bending & threading), trunking, cable tray and basket',
+          'Installing cables — selection, support & clipping, bending radii, segregation, fixing to BS 7671',
+          'Terminating & connecting — stripping, terminating accessories, sockets, switches, consumer unit (supervised)',
+          'Inspecting own work — visual inspection, safe isolation, continuity and polarity checks' ] },
+        { t: 'Unit 210 — Communicate within Building Services Engineering', topics: [
+          'Working relationships & roles — site team, supervisors, other trades and customers',
+          'Sources of information — drawings, specifications, manufacturers’ data, BS 7671 and the On-Site Guide',
+          'Communication methods — verbal, written and electronic; records and documentation',
+          'Professional communication — clear instructions, reporting problems, customer care' ] } ],
       l3: [
-        { t: 'Unit — Health & Safety in Engineering', topics: [
-          'Legislation in depth — HASAWA duties, Management Regs, PUWER / LOLER, CDM awareness',
-          'Risk management — hierarchy of control, method statements (RAMS), safe systems of work',
-          'Monitoring & culture — audits, toolbox talks, near-miss reporting and continuous improvement',
-          'Specific hazards — Electricity at Work Regs, noise & vibration, hazardous substances (COSHH)' ] },
-        { t: 'Unit — Principles of Engineering (Engineering Principles)', topics: [
-          'Static systems — forces, moments, equilibrium, stress and strain',
-          'Electrical & electronic principles — AC & DC theory, capacitance & inductance, single-phase power',
-          'Dynamic systems — velocity, acceleration, Newton’s laws, work, energy and power',
-          'Applied maths — algebra, trigonometry, graphs, SI units and dimensional analysis' ] },
-        { t: 'Unit — Electrical Wiring & Installation (BS 7671)', topics: [
-          'Design — circuit design, cable sizing, voltage drop, protective devices and discrimination',
-          'Earthing & bonding — TN-S / TN-C-S / TT systems, main & supplementary bonding, ADS',
-          'Inspection & testing — continuity (R1+R2), insulation resistance, polarity, Zs and RCD testing',
-          'Certification — initial verification, EIC / EICR, periodic inspection and fault diagnosis' ] },
-        { t: 'Unit — Bench Fitting & Fabrication', topics: [
-          'Precision marking & measurement — DTI, slip gauges, vernier & micrometer, geometric tolerance',
-          'Advanced hand processes — fitting to tolerance, filing flat & square, scraping, mating parts',
-          'Threading, drilling & assembly — tapping & dieing, reaming, clearance & interference fits',
-          'Quality & inspection — working to engineering drawings, GD&T basics, quality control' ] } ]
+        { t: 'Unit 301 — Environmental Technology Systems', topics: [
+          'Microgeneration technologies — solar PV, solar thermal, air/ground-source heat pumps, micro-wind, micro-hydro, biomass',
+          'Principles & operating requirements — how each system works, siting, output and efficiency',
+          'Legislation & incentives — Building Regs, MCS, grid connection, energy-efficiency drivers',
+          'Selection & benefits — matching technology to the building, carbon reduction and limitations' ] },
+        { t: 'Unit 302 — Principles of Electrical Science (Level 3)', topics: [
+          'AC theory — sinusoidal waveforms, RMS & peak values, frequency, phasors, power factor',
+          'Single- and three-phase systems — star/delta, line and phase values, balanced loads',
+          'Components — capacitance & capacitors, inductance & inductors, impedance in R-L-C circuits',
+          'Machines & electromagnetism — transformers, motors and generators, mutual induction' ] },
+        { t: 'Unit 303 — Electrical Installations: Fault Diagnosis & Rectification', topics: [
+          'Safe isolation & procedures — Electricity at Work Regs duties, lone working, before fault finding',
+          'Types & causes of faults — transient, overload, short circuit, earth fault, open circuit, insulation breakdown',
+          'Logical diagnosis — half-split technique, interpreting test results, instruments and manufacturers’ data',
+          'Rectification & restoring supply — minimising disruption, reporting, re-testing after repair' ] },
+        { t: 'Unit 304 — Electrical Installations: Inspection, Testing & Commissioning', topics: [
+          'Initial verification — safe isolation and the sequence of tests to BS 7671',
+          'Dead tests — continuity of protective conductors (R1+R2), ring final continuity, insulation resistance, polarity',
+          'Live tests — earth fault loop impedance (Ze, Zs), prospective fault current, RCD operation',
+          'Certification — Electrical Installation Certificate, schedules of inspection & test results, EICR' ] },
+        { t: 'Unit 305 — Electrical Systems Design', topics: [
+          'Design procedure — assessing maximum demand, diversity and supply characteristics',
+          'Cable calculations — current-carrying capacity, correction factors, voltage drop, CSA selection',
+          'Protection & coordination — device selection, disconnection times, discrimination, Zs limits',
+          'Documentation — design drawings, calculations and meeting BS 7671 & client requirements' ] },
+        { t: 'Unit 308 — Career Awareness in Building Services Engineering', topics: [
+          'The industry & its structure — sectors, roles and progression routes',
+          'Employment & self-employment — responsibilities, CPD, apprenticeships and the qualifications ladder',
+          'Professional bodies & registration — competent-person schemes, JIB grading, ECS cards',
+          'Planning your career — skills, further learning (e.g. 2391 inspection & testing) and the AM2' ] } ]
     }
   };
 

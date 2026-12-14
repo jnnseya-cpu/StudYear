@@ -101,13 +101,17 @@
   /* ---- Per-qualification "extended courses" / routes (what a learner on that
          qualification actually studies). Keyed by a substring of the level. ---- */
   V.routes = {
-    // College engineering (Level 2 / Level 3) — the taught units for an
-    // electrical/engineering course (BTEC / City & Guilds 2365 / NVQ).
+    // College electrical engineering (Level 2 / Level 3) — the taught units of
+    // the City & Guilds 2365 Diploma in Electrical Installations.
     'Engineering': [
-      'Health & Safety in the Engineering Workplace',
-      'Principles of Engineering',
-      'Electrical Wiring & Installation',
-      'Bench Fitting',
+      'Health & Safety in Building Services Engineering',
+      'Principles of Electrical Science',
+      'Electrical Installations Technology',
+      'Installation of Wiring Systems & Enclosures',
+      'Inspection, Testing & Commissioning',
+      'Fault Diagnosis & Rectification',
+      'Electrical Systems Design',
+      'Environmental Technology Systems',
     ],
     'T-Level': [
       'Agriculture, Environmental & Animal Care', 'Business & Administration',
