@@ -481,5 +481,59 @@
     return { modules: mods, tier: (isPrimary ? 'primary RE' : 'GCSE RE') + ' (' + faithLabel + ')', faith: String(faith || '').toLowerCase(), faithLabel: faithLabel };
   }
 
-  window.SYCURRIC_EXT = { alevel: alevel, primary: primary, re: re, reFaiths: reFaiths, reFor: reFor, boards: {} };
+  /* ------------------------------------------- Vocational (Level 2 / 3) ----
+     College engineering is taught as Level 2 and Level 3 UNIT courses (BTEC /
+     City & Guilds 2365 / NVQ), not as a GCSE or A-level spec. Each module below
+     is a real unit; curricFor() in study/index.html serves the L2 or L3 outline
+     for the learner's level. OWNER REVIEW: drafted from the published BTEC and
+     City & Guilds engineering specifications — verify before presenting as a
+     single source of truth; awarding-body divergence is the next stage. */
+  var vocational = {
+    engineering: {
+      l2: [
+        { t: 'Unit — Health & Safety in the Engineering Workplace', topics: [
+          'Key legislation — Health & Safety at Work Act 1974, PUWER, PPE, COSHH, Manual Handling, RIDDOR',
+          'Hazards & risk — hazard spotting, 5-step risk assessment, safe systems of work and permits',
+          'Workshop safety — machine guarding, safe isolation, housekeeping, warning signs and colours',
+          'Emergencies — accident reporting, first aid, fire classes & extinguishers, electrical safety basics' ] },
+        { t: 'Unit — Principles of Engineering', topics: [
+          'Engineering maths — SI units, rearranging formulae, areas & volumes, ratios and percentages',
+          'Electrical science — Ohm’s law, power (P = V × I), series & parallel circuits, resistance',
+          'Mechanical science — forces, mass & weight, pressure, levers and simple machines',
+          'Materials — ferrous & non-ferrous metals, polymers, conductors and insulators, basic properties' ] },
+        { t: 'Unit — Electrical Wiring & Installation', topics: [
+          'Cables & conductors — selection, UK colour code (brown / blue / green-and-yellow), CSA sizes',
+          'Wiring systems & enclosures — conduit, trunking, SWA cable, containment and clipping',
+          'Accessories & termination — stripping, crimping, connecting sockets, switches and junction boxes',
+          'Safe isolation & intro testing — lock-off, prove dead, continuity and polarity (intro to BS 7671)' ] },
+        { t: 'Unit — Bench Fitting', topics: [
+          'Marking out — steel rule, scriber, odd-leg & dividers, centre punch, engineer’s square, datum edge',
+          'Hand tools & cutting — files (types & cuts), hacksaw, cold chisel, deburring',
+          'Hole making & threads — drilling, reaming, tapping and dies, countersinking',
+          'Measurement & quality — steel rule, vernier / digital calliper, micrometer, working to tolerance' ] } ],
+      l3: [
+        { t: 'Unit — Health & Safety in Engineering', topics: [
+          'Legislation in depth — HASAWA duties, Management Regs, PUWER / LOLER, CDM awareness',
+          'Risk management — hierarchy of control, method statements (RAMS), safe systems of work',
+          'Monitoring & culture — audits, toolbox talks, near-miss reporting and continuous improvement',
+          'Specific hazards — Electricity at Work Regs, noise & vibration, hazardous substances (COSHH)' ] },
+        { t: 'Unit — Principles of Engineering (Engineering Principles)', topics: [
+          'Static systems — forces, moments, equilibrium, stress and strain',
+          'Electrical & electronic principles — AC & DC theory, capacitance & inductance, single-phase power',
+          'Dynamic systems — velocity, acceleration, Newton’s laws, work, energy and power',
+          'Applied maths — algebra, trigonometry, graphs, SI units and dimensional analysis' ] },
+        { t: 'Unit — Electrical Wiring & Installation (BS 7671)', topics: [
+          'Design — circuit design, cable sizing, voltage drop, protective devices and discrimination',
+          'Earthing & bonding — TN-S / TN-C-S / TT systems, main & supplementary bonding, ADS',
+          'Inspection & testing — continuity (R1+R2), insulation resistance, polarity, Zs and RCD testing',
+          'Certification — initial verification, EIC / EICR, periodic inspection and fault diagnosis' ] },
+        { t: 'Unit — Bench Fitting & Fabrication', topics: [
+          'Precision marking & measurement — DTI, slip gauges, vernier & micrometer, geometric tolerance',
+          'Advanced hand processes — fitting to tolerance, filing flat & square, scraping, mating parts',
+          'Threading, drilling & assembly — tapping & dieing, reaming, clearance & interference fits',
+          'Quality & inspection — working to engineering drawings, GD&T basics, quality control' ] } ]
+    }
+  };
+
+  window.SYCURRIC_EXT = { alevel: alevel, primary: primary, re: re, reFaiths: reFaiths, reFor: reFor, vocational: vocational, boards: {} };
 })();

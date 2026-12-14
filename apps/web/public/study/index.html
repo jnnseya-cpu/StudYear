@@ -1129,8 +1129,8 @@
 
 <script>
 /* ============================ REFERENCE DATA ============================ */
-const SUBJECTS = (window.SYVOCAB&&SYVOCAB.subjects&&SYVOCAB.subjects.slice()) || ["Accounting", "Art & Design", "Biology", "Business Studies", "Chemistry", "Combined Science", "Computer Science", "Computing", "Design & Technology", "Drama", "Economics", "Electrical Engineering (Level 2)", "Electrical Wiring and Testing", "English", "English Language", "English Literature", "French", "Further Mathematics", "Geography", "German", "Government & Politics", "Health & Social Care", "History", "ICT", "Law", "Mathematics", "Media Studies", "Music", "Philosophy", "Physical Education", "Physics", "Psychology", "Religious Studies", "Science", "Sociology", "Spanish", "Fun", "Other"];
-const LEVELS = (window.SYVOCAB&&SYVOCAB.levelsWithAll&&SYVOCAB.levelsWithAll.slice()) || ["Reception (EYFS · age 4–5)","Key Stage 1 (Years 1–2 · age 5–7)","Key Stage 2 (Years 3–6 · age 7–11)", "11+ Exam", "Years 7-9 (KS3)", "GCSE", "IGCSE", "National 5", "BTEC National", "NVQ", "Level 2 Engineering", "AS", "A2/A-level", "Scottish Highers", "Scottish Advanced Highers", "International Baccalaureate", "University · Undergraduate Year 1","University · Undergraduate Year 2","University · Undergraduate Year 3 / Final","University · Foundation year","University · Master's / Postgraduate", "NEET · Return to learning (16–26)", "Lifelong learning · Adult autodidact", "Fun", "Other", "All Levels"];
+const SUBJECTS = (window.SYVOCAB&&SYVOCAB.subjects&&SYVOCAB.subjects.slice()) || ["Accounting", "Art & Design", "Biology", "Business Studies", "Chemistry", "Combined Science", "Computer Science", "Computing", "Design & Technology", "Drama", "Economics", "Electrical Engineering (Level 2)", "Electrical Engineering (Level 3)", "Electrical Wiring and Testing", "English", "English Language", "English Literature", "French", "Further Mathematics", "Geography", "German", "Government & Politics", "Health & Social Care", "History", "ICT", "Law", "Mathematics", "Media Studies", "Music", "Philosophy", "Physical Education", "Physics", "Psychology", "Religious Studies", "Science", "Sociology", "Spanish", "Fun", "Other"];
+const LEVELS = (window.SYVOCAB&&SYVOCAB.levelsWithAll&&SYVOCAB.levelsWithAll.slice()) || ["Reception (EYFS · age 4–5)","Key Stage 1 (Years 1–2 · age 5–7)","Key Stage 2 (Years 3–6 · age 7–11)", "11+ Exam", "Years 7-9 (KS3)", "GCSE", "IGCSE", "National 5", "BTEC National", "NVQ", "Level 2 Engineering", "Level 3 Engineering", "AS", "A2/A-level", "Scottish Highers", "Scottish Advanced Highers", "International Baccalaureate", "University · Undergraduate Year 1","University · Undergraduate Year 2","University · Undergraduate Year 3 / Final","University · Foundation year","University · Master's / Postgraduate", "NEET · Return to learning (16–26)", "Lifelong learning · Adult autodidact", "Fun", "Other", "All Levels"];
 /* extended courses/routes for the current qualification (T-Level routes, BTEC
    sectors, NVQ trades, apprenticeship standards, HNC/HND & degree areas) */
 const QUAL_COURSES = (window.SYVOCAB&&SYVOCAB.routes) || {};
@@ -3470,6 +3470,10 @@ const DG_QBANK={
    {q:"The SI unit of electrical resistance is the…",o:["ohm","volt","ampere","watt"],a:0},
    {q:"Electrical power in a DC circuit is calculated as…",o:["P = V × I","P = V ÷ I","P = I ÷ V","P = V + I"],a:0},
    {q:"The nominal UK single-phase domestic supply voltage is…",o:["230 V","110 V","400 V","12 V"],a:0}],
+ "Electrical Engineering (Level 3)":[{q:"In a purely inductive AC circuit, the current…",o:["lags the voltage by 90°","leads the voltage by 90°","is in phase with the voltage","is zero"],a:0},
+   {q:"Stress in a loaded component is defined as…",o:["force ÷ cross-sectional area","force × area","mass × acceleration","force × distance"],a:0},
+   {q:"Under BS 7671, a continuity test of protective conductors measures…",o:["R1 + R2","insulation resistance","earth fault loop impedance Zs","prospective fault current"],a:0},
+   {q:"The hierarchy of control puts which measure FIRST?",o:["eliminate the hazard","provide PPE","administrative controls","substitution"],a:0}],
  "Electrical Wiring and Testing":[{q:"In UK fixed wiring (BS 7671) the earth/protective conductor is coloured…",o:["green and yellow","blue","brown","black"],a:0},
    {q:"For additional protection, an RCD on a socket circuit typically trips at a residual current of…",o:["30 mA","100 mA","300 mA","1 A"],a:0},
    {q:"An insulation-resistance test on a 230 V domestic circuit is carried out at…",o:["500 V DC","230 V AC","50 V DC","1000 V AC"],a:0},
@@ -3936,7 +3940,8 @@ const DIAG_TOPICS = {
  "Psychology":["Approaches","Memory","Attachment","Psychopathology","Research methods","Issues & debates"],
  "Computer Science":["Algorithms","Programming","Data representation","Networks","Security","Theory exam technique"],
  "Economics":["Markets & elasticities","Market failure","Macro objectives","Fiscal & monetary policy","Trade","Data-response technique"],
- "Electrical Engineering (Level 2)":["Health & safety in building services","Principles of electrical science (Ohm's law, power)","DC & AC circuit theory","Electrical installations technology","Wiring systems, cables & enclosures","Practical installation skills"],
+ "Electrical Engineering (Level 2)":["Health & safety in the engineering workplace","Principles of engineering (science & maths)","Electrical wiring & installation","Bench fitting (marking out, filing, drilling)","DC & AC circuit theory","Practical installation skills"],
+ "Electrical Engineering (Level 3)":["Health & safety in engineering (RAMS, EAWR)","Principles of engineering (statics, AC/DC, dynamics)","Electrical wiring & installation (BS 7671 design)","Bench fitting & fabrication (fits & tolerance)","Inspection, testing & certification","Fault diagnosis"],
  "Electrical Wiring and Testing":["Safe isolation & working practices","Cable selection & wiring systems","Continuity testing (R1+R2, ring final)","Insulation resistance testing","Polarity, Zs & earth fault loop impedance","RCD testing & certification (BS 7671)"]};
 const DIAG_FALLBACK = ["Core concepts","Applying knowledge","Analysis & evaluation","Recall speed","Past-paper fluency","Exam technique"];
 /* Primary (EYFS/KS1/KS2/11+) topic map — a Year 4 child must NEVER see GCSE
@@ -5356,7 +5361,7 @@ const CURRICULUM={
     {t:"Crime and Deviance",topics:["Social control & causes of crime","Patterns — class, gender, ethnicity, age","Measuring crime — statistics & surveys"]},
     {t:"Social Stratification",topics:["Class, wealth & poverty","Power and authority","Life chances & social mobility"]}]}
 };
-const CURRIC_ALIAS=[["geog","geography"],["hist","history"],["biol","biology"],["chem","chemistry"],["phys","physics"],["combined","science"],["trilogy","science"],["science","science"],["math","mathematics"],["further math","mathematics"],["english lit","english_literature"],["literature","english_literature"],["english lang","english_language"],["english","english_language"],["comput","computer_science"],["business","business"],["french","french"],["spanish","spanish"],["religio","religious_studies"],["philosophy and ethics","religious_studies"],[" rs","religious_studies"],["psycholog","psychology"],["econom","economics"],["sociolog","sociology"]];
+const CURRIC_ALIAS=[["geog","geography"],["hist","history"],["biol","biology"],["chem","chemistry"],["phys","physics"],["combined","science"],["trilogy","science"],["science","science"],["math","mathematics"],["further math","mathematics"],["english lit","english_literature"],["literature","english_literature"],["english lang","english_language"],["english","english_language"],["comput","computer_science"],["business","business"],["french","french"],["spanish","spanish"],["religio","religious_studies"],["philosophy and ethics","religious_studies"],[" rs","religious_studies"],["psycholog","psychology"],["econom","economics"],["sociolog","sociology"],["engineering","engineering"]];
 function curricFor(topic,level){
   const t=" "+String(topic).toLowerCase().trim();
   const hit=CURRIC_ALIAS.find(a=>t.includes(a[0]));
@@ -5364,6 +5369,15 @@ function curricFor(topic,level){
   const key=hit[1];
   const subj=CURRICULUM[key];
   const EXT=(window.SYCURRIC_EXT||{});
+  /* Vocational (BTEC / City & Guilds / NVQ / T-Level) subjects such as
+     engineering are taught as Level 2 and Level 3 UNIT courses, not GCSE/
+     A-level specs — serve the verified unit outline for the learner's level. */
+  const EXTV=EXT.vocational&&EXT.vocational[key];
+  if(EXTV){
+    const wantL3=/level ?3|btec national|t-?level|nvq|cambridge technical|a2|a-?level|advanced|hnc|hnd/i.test(String(level));
+    const vMods=wantL3?(EXTV.l3||EXTV.l2):(EXTV.l2||EXTV.l3);
+    if(vMods)return {key:key,modules:vMods,tier:'Level '+(wantL3?'3':'2')+' '+key.replace(/^\w/,function(c){return c.toUpperCase();})};
+  }
   /* CURRICULUM holds only GCSE/A-level spec structures. A primary child must NOT
      be grounded on the GCSE spec (quadratics, moles, Cells & organs). Where we
      now hold a VERIFIED national-curriculum structure (KS1/KS2 core subjects),

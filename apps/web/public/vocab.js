@@ -54,6 +54,7 @@
     'Access to HE Diploma',
     'NVQ',
     'Level 2 Engineering',
+    'Level 3 Engineering',
     // Apprenticeships (intermediate → degree)
     'Apprenticeship',
     // Higher education (L4–L8)
@@ -82,6 +83,7 @@
     'Chinese (Mandarin)', 'Citizenship', 'Classical Civilisation', 'Combined Science',
     'Computer Science', 'Computing', 'Construction', 'Criminology', 'Dance',
     'Design & Technology', 'Drama', 'Economics', 'Electrical Engineering (Level 2)',
+    'Electrical Engineering (Level 3)',
     'Electrical Wiring and Testing', 'Electronics', 'Engineering', 'English',
     'English Language', 'English Literature', 'Environmental Science', 'Film Studies',
     'Finance', 'Food Preparation & Nutrition', 'French', 'Further Mathematics',
@@ -99,6 +101,14 @@
   /* ---- Per-qualification "extended courses" / routes (what a learner on that
          qualification actually studies). Keyed by a substring of the level. ---- */
   V.routes = {
+    // College engineering (Level 2 / Level 3) — the taught units for an
+    // electrical/engineering course (BTEC / City & Guilds 2365 / NVQ).
+    'Engineering': [
+      'Health & Safety in the Engineering Workplace',
+      'Principles of Engineering',
+      'Electrical Wiring & Installation',
+      'Bench Fitting',
+    ],
     'T-Level': [
       'Agriculture, Environmental & Animal Care', 'Business & Administration',
       'Catering', 'Construction', 'Creative & Design', 'Digital',
@@ -154,7 +164,7 @@
   /* Return the extended course/route list for a given level label, or null. */
   V.coursesForLevel = function (level) {
     var L = String(level || '');
-    var keys = ['T-Level', 'Functional Skills', 'Access to HE', 'BTEC', 'NVQ', 'Apprenticeship', 'HND', 'HNC', 'University', 'Foundation degree'];
+    var keys = ['T-Level', 'Functional Skills', 'Access to HE', 'BTEC', 'NVQ', 'Apprenticeship', 'HND', 'HNC', 'University', 'Foundation degree', 'Engineering'];
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       if (L.toLowerCase().indexOf(k.toLowerCase()) >= 0) {
