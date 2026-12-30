@@ -131,7 +131,9 @@ $('demo').onclick=function(){
   [['course','digital','T-Level','T-Level in Digital Production, Design & Development'],
    ['course','healthcare','T-Level','T-Level in Health'],
    ['course','construction','Apprenticeship','Level 2 Bricklaying apprenticeship'],
-   ['course','manufacturing','BTEC','BTEC Level 3 Engineering']
+   ['course','manufacturing','BTEC','BTEC Level 3 Engineering'],
+   ['course','cleanenergy','City & Guilds','City & Guilds 2365 Level 2 Electrical Installations'],
+   ['course','cleanenergy','City & Guilds','City & Guilds 2365 Level 3 Electrical Installations']
   ].forEach(function(c){PW.marketAdd({ownerName:prof.name,ownerKind:'college',kind:'course',sector:c[1],level:c[2],title:c[3],location:prof.location})});
   [['digital','Careers assembly + coding taster day'],['construction','Campus tour + trades workshop']
   ].forEach(function(p){PW.marketAdd({ownerName:prof.name,ownerKind:'college',kind:'provider',sector:p[0],title:p[1],location:prof.location})});

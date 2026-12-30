@@ -52,6 +52,27 @@ const SUBJECTS = [
   { s: 'Psychology', l: A, boards: 'AQA, Edexcel', topics: 'approaches, research methods and the applied options', faq: 'Learn studies precisely, drill research-methods maths, and practise the 16-mark essays to a plan.' },
   { s: 'Economics', l: A, boards: 'AQA, Edexcel', topics: 'micro and macroeconomics, diagrams and evaluation', faq: 'Practise drawing and explaining diagrams fast, then structure evaluation with clear chains of reasoning.' },
 ];
+
+/* Vocational course pages — accurate COURSE overviews, NOT the predicted-grade
+   tool (its 9–1 band engine is GCSE/A-level only and would mislabel a
+   competence-based diploma). These pages market StudYear's free study help for
+   the City & Guilds 2365 Diploma in Electrical Installations and link to /app;
+   StudYear supports study for the course, it does not award the qualification. */
+const COURSES = [
+  { slug: 'level-2-electrical-installations', lv: 'Level 2', s: 'Electrical Installations',
+    code: 'City & Guilds 2365-02', prefill: 'Electrical Engineering (Level 2)',
+    intro: 'Training to be an electrician? Get free, personalised study help for the City & Guilds 2365 Level 2 Diploma in Electrical Installations — the recognised first step into the electrical trade.',
+    units: ['Health & Safety in Building Services Engineering', 'Principles of Electrical Science', 'Electrical Installations Technology', 'Installation of Wiring Systems & Enclosures', 'Communicate within Building Services Engineering'],
+    faqA: 'City & Guilds 2365 Level 2 is the entry diploma for aspiring electricians. It covers electrical science, installation technology, wiring systems and health & safety, and leads on to the Level 3 diploma and an electrical apprenticeship.',
+    next: 'level-3-electrical-installations', nextLabel: 'Level 3 Electrical Installations' },
+  { slug: 'level-3-electrical-installations', lv: 'Level 3', s: 'Electrical Installations',
+    code: 'City & Guilds 2365-03', prefill: 'Electrical Engineering (Level 3)',
+    intro: 'Progress toward qualifying as an electrician with free study help for the City & Guilds 2365 Level 3 Diploma in Electrical Installations — design, inspection & testing, fault finding and more.',
+    units: ['Environmental Technology Systems', 'Principles of Electrical Science (Level 3)', 'Fault Diagnosis & Rectification', 'Inspection, Testing & Commissioning', 'Electrical Systems Design', 'Career Awareness in Building Services Engineering'],
+    faqA: 'City & Guilds 2365 Level 3 builds on Level 2 with electrical systems design, inspection, testing & commissioning, fault diagnosis and environmental technologies — the knowledge route toward becoming a qualified installing electrician.',
+    next: 'level-2-electrical-installations', nextLabel: 'Level 2 Electrical Installations' },
+];
+
 const levelName = (l) => (l === A ? 'A-Level' : l === 'ks3' ? 'KS3' : 'GCSE');
 const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const slugOf = (x) => `${x.l}-${slugify(x.s)}`;
@@ -125,6 +146,63 @@ ${tool}
 </body></html>`;
 }
 
+function coursePage(c) {
+  const name = `${c.lv} ${c.s}`, url = `${SITE}/free/${c.slug}/`;
+  const title = `Free ${name} Study Help & Revision — ${c.code} | StudYear`;
+  const desc = `Free, personalised study help and revision for the ${c.code} ${name} course — AI tutor, unit-by-unit plans and exam practice. No card, free tier.`;
+  const unitsLi = c.units.map((u) => `<li>${esc(u)}</li>`).join('');
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'WebApplication', name: `StudYear — ${name} (${c.code}) study help`, applicationCategory: 'EducationalApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' }, url, description: desc },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [
+      { '@type': 'Question', name: `What is the ${c.code} ${name} course?`, acceptedAnswer: { '@type': 'Answer', text: c.faqA } },
+      { '@type': 'Question', name: `Can StudYear help me study ${name}?`, acceptedAnswer: { '@type': 'Answer', text: `Yes. StudYear builds a unit-by-unit study plan for the ${name} course, with an AI tutor, notes and exam practice pitched to your level. StudYear helps you study for the qualification — it does not award it.` } },
+      { '@type': 'Question', name: 'Is it free?', acceptedAnswer: { '@type': 'Answer', text: 'You can start free with no card. A genuinely free tier is included, so you can build your plan and begin studying straight away.' } },
+    ] },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Free tools', item: SITE + '/free/' },
+      { '@type': 'ListItem', position: 3, name: name, item: url } ] },
+  ];
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/icon-512.png"><meta property="og:site_name" content="StudYear">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/icon-512.png">
+<link rel="manifest" href="../../manifest.json"><link rel="icon" href="../../icon.svg" type="image/svg+xml"><meta name="theme-color" content="#060B18">
+${ld.map((b) => `<script type="application/ld+json">${JSON.stringify(b)}</script>`).join('\n')}
+<style>${style}
+.units{margin:18px 0;padding:0;list-style:none}.units li{padding:11px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:14.5px;background:rgba(6,11,24,.4)}
+.rel{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}.rel b{font-size:13px;color:var(--ink2);display:block;margin-bottom:8px}.rel a{display:inline-block;color:var(--blue4);text-decoration:none;font-size:13px;margin:0 14px 8px 0}</style>
+</head><body>
+<div class="wrap">
+  <nav><a class="logo" href="/"><b>StudYear</b></a><span class="sp"><a class="chip" href="/how-it-works/">How it works</a><a class="chip cta" href="/app/">Start free</a></span></nav>
+  <div class="k">Free · ${esc(c.code)} · ${esc(c.lv)}</div>
+  <h1>Free ${esc(name)} study help &amp; revision.</h1>
+  <p class="lede">${esc(c.intro)} StudYear builds a unit-by-unit study plan, an AI tutor and exam practice pitched to your level — free to start, no card.</p>
+  <span class="free-pill">● 100% free to start — genuinely free tier</span>
+  <div style="margin:20px 0"><a class="btn" href="/app/" style="display:inline-block;text-decoration:none">Start studying ${esc(c.lv)} free →</a></div>
+  <h2 style="margin-top:8px">What you'll cover (${esc(c.code)})</h2>
+  <ul class="units">${unitsLi}</ul>
+  <div class="proof">
+    <span><b>Pitched to your level.</b> Plans and practice built around the ${esc(c.code)} units.</span>
+    <span><b>AI tutor.</b> Ask anything, get worked explanations — not just answers.</span>
+    <span><b>No card.</b> Start free; StudYear helps you study the course, it doesn't award it.</span>
+  </div>
+  <div class="rel"><b>More study help</b><a href="/free/${esc(c.next)}/">${esc(c.nextLabel)}</a><a href="/study/">Study workspace</a><a href="/college/">Find a college course</a><a href="/free/">All free tools →</a></div>
+  <div class="faq">
+    <details open><summary>What is the ${esc(c.code)} ${esc(name)} course?</summary><p>${esc(c.faqA)}</p></details>
+    <details><summary>Can StudYear help me study ${esc(name)}?</summary><p>Yes — StudYear builds a unit-by-unit study plan for the ${esc(name)} course, with an AI tutor, notes and exam practice pitched to your level. StudYear helps you study for the qualification; it does not award it.</p></details>
+    <details><summary>Is it free?</summary><p>You can start free with no card. A genuinely free tier is included, so you can build your plan and begin studying straight away.</p></details>
+  </div>
+  <footer><a href="/">Home</a><a href="/free/">Free tools</a><a href="/how-it-works/">How it works</a><a href="/blog/">Blog</a><a href="/app/">Start free</a><a href="/privacy/">Privacy</a></footer>
+</div>
+<script src="../../consent.js" defer></script>
+</body></html>`;
+}
+
 let n = 0;
 for (const x of SUBJECTS) {
   const dir = join(FREE, slugOf(x));
@@ -132,12 +210,19 @@ for (const x of SUBJECTS) {
   writeFileSync(join(dir, 'index.html'), page(x, SUBJECTS));
   n++;
 }
+for (const c of COURSES) {
+  const dir = join(FREE, c.slug);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), coursePage(c));
+  n++;
+}
 
 /* refresh free URLs in sitemap.xml between markers */
 const smFile = join(PUB, 'sitemap.xml');
 try {
   let sm = readFileSync(smFile, 'utf8');
-  const entries = SUBJECTS.map((x) => `  <url><loc>${SITE}/free/${slugOf(x)}/</loc><priority>0.7</priority></url>`).join('\n');
+  const entries = SUBJECTS.map((x) => `  <url><loc>${SITE}/free/${slugOf(x)}/</loc><priority>0.7</priority></url>`)
+    .concat(COURSES.map((c) => `  <url><loc>${SITE}/free/${c.slug}/</loc><priority>0.7</priority></url>`)).join('\n');
   const block = `<!-- FREE:START -->\n${entries}\n  <!-- FREE:END -->`;
   if (sm.indexOf('<!-- FREE:START -->') >= 0) sm = sm.replace(/<!-- FREE:START -->[\s\S]*?<!-- FREE:END -->/, block);
   else sm = sm.replace('</urlset>', `  ${block}\n</urlset>`);

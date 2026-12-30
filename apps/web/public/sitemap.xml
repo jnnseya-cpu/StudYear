@@ -16,6 +16,7 @@
   <url><loc>https://www.studyear.com/cookies/</loc><priority>0.3</priority></url>
   <url><loc>https://www.studyear.com/disclaimer/</loc><priority>0.3</priority></url>
   <!-- BLOG:START -->
+  <url><loc>https://www.studyear.com/blog/city-and-guilds-2365-electrical-installations/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
   <url><loc>https://www.studyear.com/blog/one-click-ai-course-from-your-study-plan/</loc><lastmod>2026-10-22</lastmod><priority>0.6</priority></url>
   <url><loc>https://www.studyear.com/blog/spelling-practice-clear-british-voice/</loc><lastmod>2026-10-22</lastmod><priority>0.6</priority></url>
   <url><loc>https://www.studyear.com/blog/daily-boost-something-extra-every-day/</loc><lastmod>2026-10-22</lastmod><priority>0.6</priority></url>
@@ -78,5 +79,7 @@
   <url><loc>https://www.studyear.com/free/alevel-physics/</loc><priority>0.7</priority></url>
   <url><loc>https://www.studyear.com/free/alevel-psychology/</loc><priority>0.7</priority></url>
   <url><loc>https://www.studyear.com/free/alevel-economics/</loc><priority>0.7</priority></url>
+  <url><loc>https://www.studyear.com/free/level-2-electrical-installations/</loc><priority>0.7</priority></url>
+  <url><loc>https://www.studyear.com/free/level-3-electrical-installations/</loc><priority>0.7</priority></url>
   <!-- FREE:END -->
 </urlset>

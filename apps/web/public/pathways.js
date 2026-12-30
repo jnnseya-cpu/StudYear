@@ -40,7 +40,7 @@
     { k: 'cleanenergy', ic: '🌱', name: 'Clean Energy',
       blurb: 'Offshore wind, retrofit, grid and storage — a decades-long growth engine.',
       interests: ['environment', 'engineering'],
-      vq: ['T-Level Engineering (energy)', 'Green skills / retrofit qualification', 'City & Guilds electrical'],
+      vq: ['T-Level Engineering (energy)', 'Green skills / retrofit qualification', 'City & Guilds 2365 electrical installation (Level 2/3)'],
       routes: ['Offshore / renewables apprenticeship', 'Technical college', 'Degree apprenticeship', 'University (energy engineering)', 'Employment on major projects'],
       resilience: 'Field, policy and engineering roles expand across the transition.' },
     { k: 'lifesciences', ic: '🧬', name: 'Life Sciences',
